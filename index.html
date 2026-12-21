@@ -36,13 +36,14 @@ main{flex:1;display:flex;min-height:0}
 .it .t b{display:block}.it .t span{color:var(--mut);font-size:14px}
 .hy{width:100%;height:100%;border-radius:50%;background:#8a93a0;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.hy.on{background:#d7261e}.hy.pin{background:#0a5cff}
 #map.g .leaflet-overlay-pane{visibility:hidden}
+.north{display:flex!important;align-items:center;justify-content:center}.north svg{transition:transform .1s}
 .pop b{font-size:16px}.pop a{display:inline-block;margin-top:6px;font-weight:600}
 @media(max-width:760px){main{flex-direction:column}#map{flex:1 1 55%}#side{flex:0 0 45%;border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
 <header>
-<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v5</small></h1>
+<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v6</small></h1>
 <div class="row" style="position:relative">
 <input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
 <button id="me" type="button">Near me</button>
@@ -62,7 +63,7 @@ main{flex:1;display:flex;min-height:0}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const map=L.map('map',{rotate:true,touchRotate:true,bearing:0,rotateControl:{closeOnZeroBearing:false,position:'topleft'}}).setView([1.335,103.905],14);
+const map=L.map('map',{rotate:true,touchRotate:true,bearing:0,rotateControl:false}).setView([1.335,103.905],14);
 L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png',{minZoom:11,maxZoom:19,attribution:'<a href="https://www.onemap.gov.sg/" target="_blank">OneMap</a> &copy; contributors | <a href="https://www.sla.gov.sg/" target="_blank">Singapore Land Authority</a>'}).addTo(map);
 let H=[],marks=[],centre=null,ring=null,pin=null;
 const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R};
@@ -101,6 +102,15 @@ let showAll=false;
 function vis(){for(const h of H){const want=!centre||showAll||h.on;const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
 $('all').addEventListener('click',()=>{showAll=!showAll;$('all').setAttribute('aria-pressed',showAll);vis()});
 $('reset').addEventListener('click',reset);
+{const C=L.Control.extend({options:{position:'topleft'},onAdd(m){
+  const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','north',d);
+  a.href='#';a.title='Point north up';a.setAttribute('role','button');a.setAttribute('aria-label','Point north up');
+  a.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l5 10h-10z" fill="#d7261e"/><path d="M12 22l-5-10h10z" fill="#8a93a0"/></svg>';
+  const upd=()=>{a.firstChild.style.transform='rotate('+(m.getBearing?m.getBearing():0)+'deg)'};
+  m.on('rotate',upd);upd();
+  L.DomEvent.disableClickPropagation(d);
+  L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);m.setBearing(0)});
+  return d}});new C().addTo(map);}
 {const el=$('map'),g=e=>el.classList.toggle('g',e.touches.length>1);for(const t of['touchstart','touchmove','touchend','touchcancel'])el.addEventListener(t,g,{passive:true});}
 $('list').addEventListener('click',e=>{const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];map.setView([h.la,h.ln],18);h.m.openPopup()});
 let raf=0;
