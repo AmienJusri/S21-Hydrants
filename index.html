@@ -38,12 +38,25 @@ main{flex:1;display:flex;min-height:0}
 #map.g .leaflet-overlay-pane{visibility:hidden}
 .north{display:flex!important;align-items:center;justify-content:center}.north svg{transition:transform .1s}
 .pop b{font-size:16px}.pop a{display:inline-block;margin-top:6px;font-weight:600}
+.pop .rt{display:block;width:100%;margin-top:8px;background:#0a5cff;color:#fff;min-height:40px}
+#route{border-bottom:1px solid var(--line);padding:10px 12px;background:#eef4ff}
+#route[hidden]{display:none}
+#route .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#route .big{font:700 18px system-ui;flex:1 1 auto}
+#route .seg{display:flex;border:1px solid #0a5cff;border-radius:8px;overflow:hidden}
+#route .seg button{border-radius:0;min-height:36px;padding:0 12px;background:#fff;color:#0a5cff}
+#route .seg button[aria-pressed=true]{background:#0a5cff;color:#fff}
+#route .x{min-height:36px;background:#fff;border:1px solid var(--line)}
+#route .msg{color:var(--mut);font-size:14px;margin-top:4px}
+#route ol{margin:8px 0 0;padding-left:22px;font-size:14px;max-height:30vh;overflow:auto}
+#route li{padding:3px 0}#route li span{color:var(--mut)}
+.hy.me{background:#0a5cff;box-shadow:0 0 0 6px #0a5cff40}
 @media(max-width:760px){main{flex-direction:column}#map{flex:1 1 55%}#side{flex:0 0 45%;border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
 <header>
-<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v6</small></h1>
+<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v7</small></h1>
 <div class="row" style="position:relative">
 <input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
 <button id="me" type="button">Near me</button>
@@ -55,7 +68,7 @@ main{flex:1;display:flex;min-height:0}
 </header>
 <main>
 <div id="map"></div>
-<aside id="side"><div id="sum">Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.</div><div id="list"></div></aside>
+<aside id="side"><div id="sum">Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.</div><div id="route" hidden><div class="top"><div class="big" id="rbig"></div><div class="seg"><button type="button" id="mcar" aria-pressed="true">Drive</button><button type="button" id="mfoot" aria-pressed="false">Walk</button></div><button type="button" class="x" id="rclr">Close</button></div><div class="msg" id="rmsg"></div><ol id="rsteps"></ol></div><div id="list"></div></aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
@@ -69,7 +82,7 @@ let H=[],marks=[],centre=null,ring=null,pin=null;
 const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R};
 const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km';
 const gmaps=(la,ln)=>`https://www.google.com/maps/dir/?api=1&destination=${la},${ln}`;
-const popup=h=>`<div class="pop"><b>${esc(h.id)}</b><br>${esc(h.loc)}<br>${esc(h.road)}<br><small>${h.la.toFixed(5)}, ${h.ln.toFixed(5)}</small><br><a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Directions</a></div>`;
+const popup=h=>`<div class="pop"><b>${esc(h.id)}</b><br>${esc(h.loc)}<br>${esc(h.road)}<br><small>${h.la.toFixed(5)}, ${h.ln.toFixed(5)}</small><button type="button" class="rt" data-i="${H.indexOf(h)}">Route here</button><a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
 const IC=[L.divIcon({className:'',html:'<div class="hy"></div>',iconSize:[12,12]}),L.divIcon({className:'',html:'<div class="hy on"></div>',iconSize:[18,18]})];
 function setOn(h,on){on=!!on;if(h.st===on)return;h.st=on;h.m.setIcon(IC[+on]);h.m.setZIndexOffset(on?1000:0)}
 fetch('hydrants.json').then(r=>r.json()).then(d=>{
@@ -80,7 +93,7 @@ fetch('hydrants.json').then(r=>r.json()).then(d=>{
 function reset(){
   centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
   for(const h of H){h.on=false;setOn(h,false)}
-  vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
+  clearRoute();vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
   map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20]});
   $('sum').innerHTML=`<b>${H.length}</b> hydrants loaded. Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.`;
   $('list').innerHTML='';
@@ -112,6 +125,44 @@ $('reset').addEventListener('click',reset);
   L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);m.setBearing(0)});
   return d}});new C().addTo(map);}
 {const el=$('map'),g=e=>el.classList.toggle('g',e.touches.length>1);for(const t of['touchstart','touchmove','touchend','touchcancel'])el.addEventListener(t,g,{passive:true});}
+// ---- in-app routing ----
+const RT={car:'https://router.project-osrm.org/route/v1/driving/',foot:'https://routing.openstreetmap.de/routed-foot/route/v1/driving/'};
+let mode='car',rTarget=null,rLine=null,meMark=null,watch=null,mePos=null,rSeq=0;
+const fmtT=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+function setMe(la,ln){mePos={la,ln};if(!meMark)meMark=L.marker([la,ln],{icon:L.divIcon({className:'',html:'<div class="hy me"></div>',iconSize:[16,16]}),interactive:false,zIndexOffset:3000}).addTo(map);else meMark.setLatLng([la,ln])}
+function getMe(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>{setMe(p.coords.latitude,p.coords.longitude);res(mePos)},()=>res(null),{enableHighAccuracy:true,timeout:10000,maximumAge:15000});
+  if(watch===null)watch=navigator.geolocation.watchPosition(p=>setMe(p.coords.latitude,p.coords.longitude),()=>{},{enableHighAccuracy:true,maximumAge:5000});})}
+const cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
+function stepText(st){const m=st.maneuver,n=st.name?` onto <b>${esc(st.name)}</b>`:'',mod=m.modifier?' '+m.modifier:'';
+  switch(m.type){case 'depart':return 'Start'+(st.name?` on <b>${esc(st.name)}</b>`:'');case 'arrive':return 'Arrive at the hydrant';
+  case 'roundabout':case 'rotary':return `At the roundabout, take exit ${m.exit||''}`+n;
+  case 'turn':case 'end of road':case 'fork':case 'on ramp':case 'off ramp':return cap(m.type==='turn'?'turn':m.type)+mod+n;
+  case 'merge':return 'Merge'+mod+n;case 'new name':case 'continue':return 'Continue'+mod+n;default:return cap(m.type)+mod+n}}
+async function routeTo(h){
+  rTarget=h;const my=++rSeq;map.closePopup();$('route').hidden=false;$('rsteps').innerHTML='';
+  $('rbig').textContent='Route to '+h.id;$('rmsg').textContent='Getting your location…';
+  let st=mePos||await getMe();if(my!==rSeq)return;
+  let from='your location';
+  if(!st&&centre){st={la:centre.la,ln:centre.ln};from=centre.label||'the search point'}
+  if(!st){$('rmsg').textContent='Location not available. Allow location for this site, or search a starting place first.';return}
+  $('rmsg').textContent='Finding a route…';
+  try{
+    const r=await fetch(RT[mode]+`${st.ln},${st.la};${h.ln},${h.la}?overview=full&geometries=geojson&steps=true`);
+    const j=await r.json();if(my!==rSeq)return;
+    const ro=j.routes&&j.routes[0];if(!ro)throw 0;
+    if(rLine)rLine.remove();
+    rLine=L.polyline(ro.geometry.coordinates.map(c=>[c[1],c[0]]),{color:'#0a5cff',weight:6,opacity:.85}).addTo(map);
+    map.fitBounds(rLine.getBounds(),{padding:[30,30]});
+    $('rbig').innerHTML=`${esc(h.id)} · ${fmtD(ro.distance)} · ${fmtT(ro.duration)}`;
+    $('rmsg').textContent=`${mode==='car'?'Driving':'Walking'} from ${from}. Times are estimates without traffic or sirens.`;
+    $('rsteps').innerHTML=ro.legs[0].steps.map(s=>`<li>${stepText(s)} <span>${s.distance>0?fmtD(s.distance):''}</span></li>`).join('');
+  }catch(e){if(my===rSeq)$('rmsg').innerHTML=`Could not get a route right now. <a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Open in Google Maps</a>`}
+}
+function clearRoute(){rSeq++;rTarget=null;if(rLine)rLine.remove();rLine=null;$('route').hidden=true}
+$('rclr').addEventListener('click',clearRoute);
+for(const [id,m] of [['mcar','car'],['mfoot','foot']])$(id).addEventListener('click',()=>{mode=m;$('mcar').setAttribute('aria-pressed',m==='car');$('mfoot').setAttribute('aria-pressed',m==='foot');if(rTarget)routeTo(rTarget)});
+$('map').addEventListener('click',e=>{const b=e.target.closest('.rt[data-i]');if(b){e.preventDefault();e.stopPropagation();routeTo(H[+b.dataset.i])}},true);
 $('list').addEventListener('click',e=>{const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];map.setView([h.la,h.ln],18);h.m.openPopup()});
 let raf=0;
 $('rad').addEventListener('input',()=>{$('radv').textContent=fmtD(+$('rad').value);if(!centre||raf)return;raf=requestAnimationFrame(()=>{raf=0;around(centre.la,centre.ln,centre.label,true)})});
@@ -120,7 +171,7 @@ map.on('click',e=>around(e.latlng.lat,e.latlng.lng,'map point'));
 $('me').addEventListener('click',()=>{
   if(!navigator.geolocation){$('sum').textContent='Location is not available on this device.';return}
   $('sum').textContent='Finding your location…';
-  navigator.geolocation.getCurrentPosition(p=>around(p.coords.latitude,p.coords.longitude,'your location'),
+  navigator.geolocation.getCurrentPosition(p=>{setMe(p.coords.latitude,p.coords.longitude);around(p.coords.latitude,p.coords.longitude,'your location')},
     err=>{$('sum').textContent='Could not get your location ('+err.message+'). Check that location access is allowed for this site.'},{enableHighAccuracy:true,timeout:15000});
 });
 // search: hydrant IDs locally, places via OneMap
