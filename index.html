@@ -15,7 +15,10 @@ h1{margin:0;font-size:18px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #q{flex:1 1 220px;font-size:16px;padding:10px 12px;border:0;border-radius:8px;min-height:44px}
 button,select{font:600 15px system-ui,sans-serif;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;background:#fff;color:var(--ink)}
-#all[aria-pressed=true]{background:#14181f;color:#fff}
+.hm{display:flex;border-radius:8px;overflow:hidden;background:#fff}
+.hm span{align-self:center;padding:0 8px 0 10px;font:600 13px system-ui;color:#5d6672}
+.hm button{border-radius:0;padding:0 11px;border-left:1px solid #dde1e6}
+.hm button[aria-pressed=true]{background:#14181f;color:#fff}
 button:focus-visible,select:focus-visible,#q:focus-visible{outline:3px solid #ffd54a}
 .rad{display:flex;align-items:center;gap:8px;flex:1 1 260px;font:600 14px system-ui,sans-serif}
 #rad{flex:1;accent-color:#fff;height:44px;margin:0}
@@ -56,12 +59,12 @@ main{flex:1;display:flex;min-height:0}
 </head>
 <body>
 <header>
-<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v8</small></h1>
+<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v9</small></h1>
 <div class="row" style="position:relative">
 <input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
 <button id="me" type="button">Near me</button>
 <button id="reset" type="button" hidden>Reset</button>
-<button id="all" type="button" aria-pressed="false">Show all</button>
+<div class="hm" role="group" aria-label="Hydrants shown"><span>Hydrants</span><button type="button" data-m="near" aria-pressed="true">Nearby</button><button type="button" data-m="all" aria-pressed="false">All</button><button type="button" data-m="off" aria-pressed="false">Off</button></div>
 <label class="rad" for="rad"><span>Radius</span><input id="rad" type="range" min="100" max="2000" step="50" value="500"><output id="radv">500 m</output></label>
 <div id="sugg" role="listbox"></div>
 </div>
@@ -88,13 +91,13 @@ function setOn(h,on){on=!!on;if(h.st===on)return;h.st=on;h.m.setIcon(IC[+on]);h.
 fetch('hydrants.json').then(r=>r.json()).then(d=>{
   H=d.map(([id,la,ln,loc,road])=>({id,la,ln,loc,road}));
   for(const h of H){h.m=L.marker([h.la,h.ln],{icon:IC[0],keyboard:false}).bindPopup(popup(h)).addTo(map);h.st=false}
-  reset();
+  reset();autoLocate();
 }).catch(()=>{$('sum').textContent='Could not load hydrant data.'});
 function reset(){
   centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
   for(const h of H){h.on=false;setOn(h,false)}
   clearRoute();vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
-  map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20]});
+  map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20],animate:false});
   $('sum').innerHTML=`<b>${H.length}</b> hydrants loaded. Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.`;
   $('list').innerHTML='';
 }
@@ -107,13 +110,13 @@ function around(la,ln,label,keep){
   for(const h of H){h.dist=dist(la,ln,h.la,h.ln);h.on=h.dist<=R;setOn(h,h.on);if(h.on)hits.push(h)}
   vis();
   hits.sort((a,b)=>a.dist-b.dist);
-  if(!keep)map.fitBounds(ring.getBounds(),{padding:[16,16]});
+  if(!keep){const fb=()=>map.fitBounds(ring.getBounds(),{padding:[16,16]});if(map._animatingZoom)map.once('zoomend',fb);else fb()}
   $('sum').innerHTML=`<b>${hits.length}</b> hydrant${hits.length==1?'':'s'} within <b>${fmtD(R)}</b> of <b>${esc(label||'the selected point')}</b>`;
   $('list').innerHTML=hits.map((h,i)=>`<div class="it" data-i="${H.indexOf(h)}"><div class="d">${fmtD(h.dist)}</div><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div></div>`).join('')||'<div class="it"><div class="t">No hydrants in range. Try a bigger radius.</div></div>';
 }
-let showAll=false;
-function vis(){for(const h of H){const want=!centre||showAll||h.on;const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
-$('all').addEventListener('click',()=>{showAll=!showAll;$('all').setAttribute('aria-pressed',showAll);vis()});
+let hmode='near';
+function vis(){for(const h of H){const want=hmode==='all'||(hmode==='near'&&(!centre||h.on));const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
+for(const b of document.querySelectorAll('.hm button'))b.addEventListener('click',()=>{hmode=b.dataset.m;for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x===b);vis()});
 $('reset').addEventListener('click',reset);
 {const C=L.Control.extend({options:{position:'topleft'},onAdd(m){
   const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','north',d);
@@ -174,12 +177,19 @@ let raf=0;
 $('rad').addEventListener('input',()=>{$('radv').textContent=fmtD(+$('rad').value);if(!centre||raf)return;raf=requestAnimationFrame(()=>{raf=0;around(centre.la,centre.ln,centre.label,true)})});
 $('rad').addEventListener('change',()=>{if(centre)around(centre.la,centre.ln,centre.label)});
 map.on('click',e=>around(e.latlng.lat,e.latlng.lng,'map point'));
-$('me').addEventListener('click',()=>{
-  if(!navigator.geolocation){$('sum').textContent='Location is not available on this device.';return}
-  $('sum').textContent='Finding your location…';
-  navigator.geolocation.getCurrentPosition(p=>{setMe(p.coords.latitude,p.coords.longitude);around(p.coords.latitude,p.coords.longitude,'your location')},
-    err=>{$('sum').textContent='Could not get your location ('+err.message+'). Check that location access is allowed for this site.'},{enableHighAccuracy:true,timeout:15000});
-});
+function nearMe(auto){
+  if(!navigator.geolocation){if(!auto)$('sum').textContent='Location is not available on this device.';return}
+  if(!auto)$('sum').textContent='Finding your location…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    const la=p.coords.latitude,ln=p.coords.longitude;setMe(la,ln);
+    if(auto&&centre)return;
+    let best=1e9;for(const h of H)best=Math.min(best,dist(la,ln,h.la,h.ln));
+    if(best>3000){map.setView([la,ln],map.getZoom());$('sum').innerHTML=`You're about <b>${fmtD(best)}</b> from the nearest Station 21 hydrant. Search a place in the area to start.`;if(auto)map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20]});return}
+    around(la,ln,'your location')},
+    err=>{if(!auto)$('sum').textContent='Could not get your location ('+err.message+'). Check that location access is allowed for this site.'},{enableHighAccuracy:true,timeout:auto?8000:15000,maximumAge:auto?60000:0});
+}
+function autoLocate(){nearMe(true)}
+$('me').addEventListener('click',()=>nearMe(false));
 // search: hydrant IDs locally, places via OneMap
 const sg=$('sugg');let timer=null,seq=0,items=[],sel=-1;
 const canon=s=>s.toUpperCase().replace(/\s+/g,'');
