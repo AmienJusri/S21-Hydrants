@@ -1,6 +1,7 @@
 # Station 21 Hydrant Finder
 
-Find fire hydrants near an address, landmark, postal code or your current location within Station 21's boundary.
+Find fire hydrants near a place, road, postal code or your current location within Station 21's boundary.
 
-- Search uses the OneMap API (Singapore Land Authority).
+- Map tiles: OneMap (Singapore Land Authority).
+- Place search: Photon (komoot) with Nominatim fallback, both from OpenStreetMap data. Road names and hydrant IDs are searched locally.
 - Hydrant data: `hydrants.json` — `[id, latitude, longitude, location, road]`.

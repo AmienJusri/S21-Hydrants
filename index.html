@@ -42,7 +42,7 @@ main{flex:1;display:flex;min-height:0}
 <header>
 <h1>Station 21 hydrant finder</h1>
 <div class="row" style="position:relative">
-<input id="q" type="search" placeholder="Address, postal code, landmark or hydrant ID" autocomplete="off" aria-label="Search">
+<input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
 <button id="me" type="button">Near me</button>
 <button id="all" type="button" aria-pressed="false">Show all</button>
 <label class="rad" for="rad"><span>Radius</span><input id="rad" type="range" min="100" max="2000" step="50" value="500"><output id="radv">500 m</output></label>
@@ -104,25 +104,37 @@ const sg=$('sugg');let timer=null,seq=0,items=[],sel=-1;
 const canon=s=>s.toUpperCase().replace(/\s+/g,'');
 function show(list){items=list;sel=-1;sg.innerHTML=list.map((x,i)=>`<div data-i="${i}">${esc(x.t)}<small>${esc(x.s)}</small></div>`).join('');sg.style.display=list.length?'block':'none'}
 function pick(x){sg.style.display='none';$('q').value=x.t;if(x.h){around(x.h.la,x.h.ln,x.h.id);}else around(x.la,x.ln,x.t)}
-async function search(v){
-  const my=++seq,out=[];const c=canon(v);
-  if(c.length>=3)for(const h of H){if(h.id.includes(c)){out.push({t:h.id,s:h.loc+' · '+h.road,h});if(out.length>=5)break}}
+let roads=null;
+function roadIdx(){if(roads)return roads;const m={};for(const h of H){if(!h.road)continue;(m[h.road]=m[h.road]||[]).push(h)}
+  roads=Object.entries(m).map(([r,a])=>({r,la:a.reduce((s,h)=>s+h.la,0)/a.length,ln:a.reduce((s,h)=>s+h.ln,0)/a.length,n:a.length}));return roads}
+const BB='103.6,1.2,104.1,1.48';
+async function photon(v){
+  const r=await fetch('https://photon.komoot.io/api/?limit=8&lang=en&bbox='+BB+'&q='+encodeURIComponent(v));const j=await r.json();
+  return (j.features||[]).map(f=>{const p=f.properties,c=f.geometry.coordinates;
+    const t=p.name||[p.housenumber,p.street].filter(Boolean).join(' ');
+    const s=[p.housenumber&&p.name?p.housenumber+' '+(p.street||''):p.street,p.postcode?'Singapore '+p.postcode:'',p.district||p.city].filter(Boolean).join(', ');
+    return {t:t||s,s,la:c[1],ln:c[0]}}).filter(x=>x.t)}
+async function nomi(v){
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=sg&limit=6&q='+encodeURIComponent(v));const j=await r.json();
+  return j.map(x=>({t:x.name||x.display_name.split(',')[0],s:x.display_name,la:+x.lat,ln:+x.lon}))}
+async function search(v,enter){
+  const my=++seq,out=[];const c=canon(v),u=v.trim().toUpperCase();
+  if(c.length>=3)for(const h of H){if(h.id.includes(c)){out.push({t:h.id,s:h.loc+' · '+h.road,h});if(out.length>=4)break}}
+  if(u.length>=3){let n=0;for(const r of roadIdx()){if(r.r.includes(u)){out.push({t:r.r,s:r.n+' hydrant'+(r.n>1?'s':'')+' on this road',la:r.la,ln:r.ln});if(++n>=4)break}}}
   show(out);
   if(v.trim().length<3)return;
-  try{
-    const r=await fetch('https://www.onemap.gov.sg/api/common/elastic/search?searchVal='+encodeURIComponent(v)+'&returnGeom=Y&getAddrDetails=Y&pageNum=1');
-    const j=await r.json();if(my!==seq)return;
-    for(const x of (j.results||[]).slice(0,8)){
-      const t=x.BUILDING&&x.BUILDING!=='NIL'?x.BUILDING:x.SEARCHVAL;
-      out.push({t,s:x.ADDRESS,la:+x.LATITUDE,ln:+x.LONGITUDE});
-    }
-    show(out);
-  }catch(e){if(my===seq&&!out.length)show([{t:'Place search unavailable',s:'Check your connection, or search by hydrant ID',dead:1}])}
+  let ext=[];
+  try{ext=await photon(v)}catch(e){}
+  if(my!==seq)return;
+  if(!ext.length&&(enter||/^\d{6}$/.test(v.trim()))){try{ext=await nomi(v)}catch(e){}if(my!==seq)return}
+  const all=out.concat(ext);
+  show(all.length?all:[{t:'No places found',s:'Try a building name, road, or hydrant ID',dead:1}]);
+  if(enter&&all.length&&!all[0].dead)pick(all[0]);
 }
 $('q').addEventListener('input',e=>{clearTimeout(timer);const v=e.target.value;timer=setTimeout(()=>search(v),300)});
 $('q').addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;[...sg.children].forEach((d,i)=>d.classList.toggle('on',i===sel))}
-  else if(e.key==='Enter'){e.preventDefault();const x=items[sel<0?0:sel];if(x&&!x.dead)pick(x)}
+  else if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);const x=sel>=0?items[sel]:null;if(x&&!x.dead)pick(x);else search(e.target.value,true)}
   else if(e.key==='Escape')sg.style.display='none';
 });
 sg.addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;const x=items[+d.dataset.i];if(!x.dead)pick(x)});
