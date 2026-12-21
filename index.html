@@ -55,11 +55,12 @@ main{flex:1;display:flex;min-height:0}
 <aside id="side"><div id="sum">Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.</div><div id="list"></div></aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const map=L.map('map',{preferCanvas:true}).setView([1.335,103.905],14);
+const map=L.map('map',{preferCanvas:true,rotate:true,touchRotate:true,bearing:0,rotateControl:{closeOnZeroBearing:false,position:'topleft'}}).setView([1.335,103.905],14);
 L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png',{minZoom:11,maxZoom:19,attribution:'<a href="https://www.onemap.gov.sg/" target="_blank">OneMap</a> &copy; contributors | <a href="https://www.sla.gov.sg/" target="_blank">Singapore Land Authority</a>'}).addTo(map);
 let H=[],marks=[],centre=null,ring=null,pin=null;
 const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R};
@@ -75,7 +76,7 @@ fetch('hydrants.json').then(r=>r.json()).then(d=>{
 function reset(){
   centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
   for(const h of H){h.on=false;h.m.setStyle(style(false))}
-  vis();map.closePopup();$('q').value='';sg.style.display='none';$('reset').hidden=true;
+  vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
   map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20]});
   $('sum').innerHTML=`<b>${H.length}</b> hydrants loaded. Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.`;
   $('list').innerHTML='';
