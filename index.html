@@ -56,7 +56,7 @@ main{flex:1;display:flex;min-height:0}
 </head>
 <body>
 <header>
-<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v7</small></h1>
+<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v8</small></h1>
 <div class="row" style="position:relative">
 <input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
 <button id="me" type="button">Near me</button>
@@ -124,7 +124,13 @@ $('reset').addEventListener('click',reset);
   L.DomEvent.disableClickPropagation(d);
   L.DomEvent.on(a,'click',e=>{L.DomEvent.preventDefault(e);m.setBearing(0)});
   return d}});new C().addTo(map);}
-{const el=$('map'),g=e=>el.classList.toggle('g',e.touches.length>1);for(const t of['touchstart','touchmove','touchend','touchcancel'])el.addEventListener(t,g,{passive:true});}
+{const el=$('map');let held=false,wait=false,t=0;
+  const reveal=()=>{clearTimeout(t);wait=false;if(!held)el.classList.remove('g')};
+  const on=e=>{if(e.touches.length>1){held=true;wait=false;clearTimeout(t);el.classList.add('g')}};
+  const off=e=>{if(held&&e.touches.length===0){held=false;wait=true;clearTimeout(t);t=setTimeout(reveal,700)}};
+  el.addEventListener('touchstart',on,{passive:true});el.addEventListener('touchmove',on,{passive:true});
+  el.addEventListener('touchend',off,{passive:true});el.addEventListener('touchcancel',off,{passive:true});
+  map.on('zoomend moveend',()=>{if(wait){clearTimeout(t);t=setTimeout(reveal,60)}});}
 // ---- in-app routing ----
 const RT={car:'https://router.project-osrm.org/route/v1/driving/',foot:'https://routing.openstreetmap.de/routed-foot/route/v1/driving/'};
 let mode='car',rTarget=null,rLine=null,meMark=null,watch=null,mePos=null,rSeq=0;
