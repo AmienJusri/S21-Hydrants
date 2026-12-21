@@ -2,90 +2,139 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Station 21 Hydrant Finder</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--ink:#14181f;--mut:#5d6672;--bg:#fff;--line:#dde1e6;--red:#d7261e;--blue:#0a5cff}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-body{display:flex;flex-direction:column}
-header{background:var(--red);color:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1001}
-h1{margin:0;font-size:18px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#q{flex:1 1 220px;font-size:16px;padding:10px 12px;border:0;border-radius:8px;min-height:44px}
-button,select{font:600 15px system-ui,sans-serif;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;background:#fff;color:var(--ink)}
-.hm{display:flex;border-radius:8px;overflow:hidden;background:#fff}
-.hm span{align-self:center;padding:0 8px 0 10px;font:600 13px system-ui;color:#5d6672}
-.hm button{border-radius:0;padding:0 11px;border-left:1px solid #dde1e6}
-.hm button[aria-pressed=true]{background:#14181f;color:#fff}
-button:focus-visible,select:focus-visible,#q:focus-visible{outline:3px solid #ffd54a}
-.rad{display:flex;align-items:center;gap:8px;flex:1 1 260px;font:600 14px system-ui,sans-serif}
-#rad{flex:1;accent-color:#fff;height:44px;margin:0}
-#radv{min-width:58px;text-align:right}
-#sugg{position:absolute;left:12px;right:12px;top:100%;background:#fff;color:var(--ink);border-radius:0 0 8px 8px;box-shadow:0 6px 18px #0004;max-height:50vh;overflow:auto;display:none}
-#sugg div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
-#sugg div:hover,#sugg div.on{background:#f1f4f8}
-#sugg small{display:block;color:var(--mut)}
-main{flex:1;display:flex;min-height:0}
-#map{flex:1 1 60%}
-#side{flex:0 0 360px;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-#sum{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:14px}
-#sum b{color:var(--ink)}
-#list{overflow:auto;flex:1}
-.it{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
-.it:hover{background:#f6f8fa}
-.it .d{flex:none;font:700 14px system-ui;min-width:56px;text-align:right;color:var(--blue)}
-.it .t b{display:block}.it .t span{color:var(--mut);font-size:14px}
-.hy{width:100%;height:100%;border-radius:50%;background:#8a93a0;border:2px solid #fff;box-shadow:0 0 0 1px #0004}.hy.on{background:#d7261e}.hy.pin{background:#0a5cff}
-#map.g .leaflet-overlay-pane{visibility:hidden}
-.north{display:flex!important;align-items:center;justify-content:center}.north svg{transition:transform .1s}
-.pop b{font-size:16px}.pop a{display:inline-block;margin-top:6px;font-weight:600}
-.pop .rt{display:block;width:100%;margin-top:8px;background:#0a5cff;color:#fff;min-height:40px}
-#route{border-bottom:1px solid var(--line);padding:10px 12px;background:#eef4ff}
-#route[hidden]{display:none}
-#route .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#route .big{font:700 18px system-ui;flex:1 1 auto}
-#route .seg{display:flex;border:1px solid #0a5cff;border-radius:8px;overflow:hidden}
-#route .seg button{border-radius:0;min-height:36px;padding:0 12px;background:#fff;color:#0a5cff}
-#route .seg button[aria-pressed=true]{background:#0a5cff;color:#fff}
-#route .x{min-height:36px;background:#fff;border:1px solid var(--line)}
-#route .msg{color:var(--mut);font-size:14px;margin-top:4px}
-#route ol{margin:8px 0 0;padding-left:22px;font-size:14px;max-height:30vh;overflow:auto}
-#route li{padding:3px 0}#route li span{color:var(--mut)}
-.hy.me{background:#0a5cff;box-shadow:0 0 0 6px #0a5cff40}
-@media(max-width:760px){main{flex-direction:column}#map{flex:1 1 55%}#side{flex:0 0 45%;border-left:0;border-top:1px solid var(--line)}}
+:root{--ink:#111418;--mut:#646d78;--line:#e7eaee;--red:#d7261e;--blue:#0a5cff;--card:#fff;--sh:0 1px 2px #0000000f,0 4px 16px #0000001f;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:var(--ink);background:#eef1f4}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid #0a5cff66;outline-offset:2px}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map{position:fixed;inset:0;background:#e8ecef}
 </style>
 </head>
 <body>
-<header>
-<h1>Station 21 hydrant finder <small id="ver" style="font-weight:400;opacity:.8;font-size:12px">v9</small></h1>
-<div class="row" style="position:relative">
-<input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
-<button id="me" type="button">Near me</button>
-<button id="reset" type="button" hidden>Reset</button>
-<div class="hm" role="group" aria-label="Hydrants shown"><span>Hydrants</span><button type="button" data-m="near" aria-pressed="true">Nearby</button><button type="button" data-m="all" aria-pressed="false">All</button><button type="button" data-m="off" aria-pressed="false">Off</button></div>
-<label class="rad" for="rad"><span>Radius</span><input id="rad" type="range" min="100" max="2000" step="50" value="500"><output id="radv">500 m</output></label>
+<div id="map"></div>
+
+<style>
+.top{position:fixed;z-index:1003;top:calc(10px + var(--st));left:10px;right:10px;display:flex;gap:8px;align-items:flex-start}
+.search{flex:1;position:relative;display:flex;align-items:center;height:48px;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:0 4px 0 14px}
+.search>svg{flex:none;color:var(--mut)}
+#q{flex:1;height:100%;border:0;outline:0;background:transparent;font-size:16px;padding:0 10px;color:var(--ink)}
+#q::-webkit-search-cancel-button{display:none}
+#reset{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mut)}
+#reset:hover{background:#f1f3f5}
+.fab{flex:none;width:48px;height:48px;border-radius:14px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;color:var(--ink)}
+#me{color:var(--blue)}
+#lay.off{color:#a7aeb6}
+#sugg{position:absolute;left:0;right:0;top:54px;background:var(--card);border-radius:14px;box-shadow:var(--sh);max-height:55vh;overflow:auto;display:none;padding:4px 0}
+#sugg div{padding:10px 14px;cursor:pointer}
+#sugg div+div{border-top:1px solid var(--line)}
+#sugg div:hover,#sugg div.on{background:#f4f6f8}
+#sugg small{display:block;color:var(--mut);font-size:13px}
+#laypop{position:absolute;right:0;top:56px;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:12px;width:250px}
+#laypop[hidden]{display:none}
+#laypop p{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mut)}
+.hm{display:flex;background:#f1f3f5;border-radius:10px;padding:3px}
+.hm button{flex:1;height:36px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mut)}
+.hm button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+</style>
+<div class="top">
+<div class="search">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<input id="q" type="search" placeholder="Search place or hydrant" autocomplete="off" enterkeyhint="search" aria-label="Search">
+<button id="reset" type="button" aria-label="Clear search" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 <div id="sugg" role="listbox"></div>
 </div>
-</header>
-<main>
-<div id="map"></div>
-<aside id="side"><div id="sum">Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.</div><div id="route" hidden><div class="top"><div class="big" id="rbig"></div><div class="seg"><button type="button" id="mcar" aria-pressed="true">Drive</button><button type="button" id="mfoot" aria-pressed="false">Walk</button></div><button type="button" class="x" id="rclr">Close</button></div><div class="msg" id="rmsg"></div><ol id="rsteps"></ol></div><div id="list"></div></aside>
-</main>
+<button id="me" class="fab" type="button" aria-label="Find hydrants near me" title="Near me"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 2.6a1 1 0 0 0-1.1-.2L3.1 9.6a1 1 0 0 0 .1 1.9l7.1 2.2 2.2 7.1a1 1 0 0 0 1.9.1l7.2-17.2a1 1 0 0 0-.2-1.1z"/></svg></button>
+<div style="position:relative">
+<button id="lay" class="fab" type="button" aria-label="Hydrants shown" aria-expanded="false" title="Hydrants shown"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+<div id="laypop" hidden><p>Show hydrants</p><div class="hm" role="group" aria-label="Hydrants shown"><button type="button" data-m="near" aria-pressed="true">Nearby</button><button type="button" data-m="all" aria-pressed="false">All</button><button type="button" data-m="off" aria-pressed="false">Off</button></div></div>
+</div>
+</div>
+
+<style>
+#sheet{position:fixed;z-index:1002;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -2px 24px #00000026;display:flex;flex-direction:column;height:calc(150px + var(--sb));transition:height .25s ease;padding-bottom:var(--sb)}
+#sheet[data-s=half]{height:50dvh}
+#sheet[data-s=full]{height:calc(100dvh - 76px - var(--st))}
+#grab{flex:none;height:22px;width:100%;display:grid;place-items:center;touch-action:none}
+#grab span{width:40px;height:5px;border-radius:3px;background:#d3d8de}
+#sum{padding:0 18px;font-size:15px;color:var(--mut)}
+#sum b{color:var(--ink);font-weight:650}
+#sum .n{font-size:22px;font-weight:750;color:var(--ink);margin-right:2px}
+.rad{display:flex;align-items:center;gap:12px;padding:8px 18px 12px;font-size:13px;font-weight:600;color:var(--mut)}
+#rad{flex:1;accent-color:var(--red);height:32px;margin:0}
+#radv{min-width:60px;text-align:right;color:var(--ink);font-size:15px}
+#list{flex:1;overflow:auto;border-top:1px solid var(--line);overscroll-behavior:contain}
+.it{display:flex;gap:12px;align-items:center;padding:12px 18px;cursor:pointer}
+.it+.it{border-top:1px solid var(--line)}
+.it:hover{background:#f7f8fa}
+.it i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.it .t{flex:1}.it .t b{display:block;font-weight:650}.it .t span{color:var(--mut);font-size:13px}
+.it .d{flex:none;font-size:14px;font-weight:650;color:var(--ink);background:#f1f3f5;border-radius:8px;padding:4px 8px}
+.empty{padding:16px 18px;color:var(--mut);font-size:14px}
+.foot{flex:none;padding:8px 18px;font-size:11px;color:#9aa1a9;border-top:1px solid var(--line)}
+#route{margin:0 12px 10px;padding:12px;border-radius:14px;background:#eef3ff}
+#route[hidden]{display:none}
+#route .top2{display:flex;align-items:center;gap:8px}
+#route .big{flex:1;font-size:17px;font-weight:700}
+#rclr{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--mut);background:#fff}
+#route .seg{display:flex;background:#fff;border-radius:10px;padding:3px;margin-top:8px;width:max-content}
+#route .seg button{height:32px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mut)}
+#route .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+#route .msg{color:var(--mut);font-size:13px;margin-top:8px}
+#route ol{margin:8px 0 0;padding-left:20px;font-size:14px;max-height:26vh;overflow:auto}
+#route li{padding:3px 0}#route li span{color:var(--mut)}
+@media(min-width:900px){
+.top{right:auto;width:412px}
+#sheet,#sheet[data-s]{left:12px;top:calc(70px + var(--st));bottom:12px;width:380px;height:auto;border-radius:18px;box-shadow:var(--sh);padding-bottom:0}
+#grab{display:none}#sum{padding-top:14px}
+}
+</style>
+<section id="sheet" data-s="peek" aria-label="Results">
+<button id="grab" type="button" aria-label="Expand or collapse list"><span></span></button>
+<div id="sum">Search a place, or tap the arrow to find hydrants near you.</div>
+<label class="rad" for="rad"><span>Radius</span><input id="rad" type="range" min="100" max="2000" step="50" value="500"><output id="radv">500 m</output></label>
+<div id="route" hidden><div class="top2"><div class="big" id="rbig"></div><button type="button" id="rclr" aria-label="Close route"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="seg"><button type="button" id="mcar" aria-pressed="true">Drive</button><button type="button" id="mfoot" aria-pressed="false">Walk</button></div><div class="msg" id="rmsg"></div><ol id="rsteps"></ol></div>
+<div id="list"></div>
+<div class="foot">Station 21 hydrant finder · <span id="ver">v10</span></div>
+</section>
+
+<style>
+.hy{width:100%;height:100%;border-radius:50%;background:#8a93a0;border:2px solid #fff;box-shadow:0 1px 3px #0005}
+.hy.on{background:var(--red)}.hy.pin{background:#111418;border-width:3px}
+.hy.me{background:var(--blue);border-width:3px;box-shadow:0 0 0 7px #0a5cff33}
+#map.g .leaflet-overlay-pane{visibility:hidden}
+.leaflet-top{top:calc(66px + var(--st))}
+.leaflet-control-attribution{font-size:10px;background:#ffffffcc!important;border-radius:6px 0 0 0}
+.north{display:grid!important;place-items:center;width:44px!important;height:44px!important;border-radius:12px!important;background:#fff!important}
+.leaflet-bar:has(.north){border:0!important;box-shadow:var(--sh)!important;border-radius:12px!important}
+.north svg{transition:transform .1s}
+.leaflet-popup-content-wrapper{border-radius:14px;box-shadow:var(--sh)}
+.leaflet-popup-content{margin:14px 16px;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.pop b{font-size:17px}.pop .s{color:var(--mut);font-size:13px}
+.pop .rt{display:block;width:100%;margin-top:10px;height:42px;border-radius:10px;background:var(--blue);color:#fff;font-weight:650}
+.pop a{display:block;text-align:center;margin-top:8px;font-size:13px;font-weight:600;color:var(--blue);text-decoration:none}
+@media(min-width:900px){.leaflet-top.leaflet-left{left:404px}}
+</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const map=L.map('map',{rotate:true,touchRotate:true,bearing:0,rotateControl:false}).setView([1.335,103.905],14);
+const map=L.map('map',{zoomControl:false,rotate:true,touchRotate:true,bearing:0,rotateControl:false}).setView([1.335,103.905],14);
 L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png',{minZoom:11,maxZoom:19,attribution:'<a href="https://www.onemap.gov.sg/" target="_blank">OneMap</a> &copy; contributors | <a href="https://www.sla.gov.sg/" target="_blank">Singapore Land Authority</a>'}).addTo(map);
 let H=[],marks=[],centre=null,ring=null,pin=null;
 const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R};
 const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km';
 const gmaps=(la,ln)=>`https://www.google.com/maps/dir/?api=1&destination=${la},${ln}`;
-const popup=h=>`<div class="pop"><b>${esc(h.id)}</b><br>${esc(h.loc)}<br>${esc(h.road)}<br><small>${h.la.toFixed(5)}, ${h.ln.toFixed(5)}</small><button type="button" class="rt" data-i="${H.indexOf(h)}">Route here</button><a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
+const popup=h=>`<div class="pop"><b>${esc(h.id)}</b><div>${esc(h.loc)}</div><div class="s">${esc(h.road)} · ${h.la.toFixed(5)}, ${h.ln.toFixed(5)}</div><button type="button" class="rt" data-i="${H.indexOf(h)}">Route here</button><a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
 const IC=[L.divIcon({className:'',html:'<div class="hy"></div>',iconSize:[12,12]}),L.divIcon({className:'',html:'<div class="hy on"></div>',iconSize:[18,18]})];
 function setOn(h,on){on=!!on;if(h.st===on)return;h.st=on;h.m.setIcon(IC[+on]);h.m.setZIndexOffset(on?1000:0)}
 fetch('hydrants.json').then(r=>r.json()).then(d=>{
@@ -97,8 +146,8 @@ function reset(){
   centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
   for(const h of H){h.on=false;setOn(h,false)}
   clearRoute();vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
-  map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20],animate:false});
-  $('sum').innerHTML=`<b>${H.length}</b> hydrants loaded. Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.`;
+  sheet('peek');map.fitBounds(H.map(h=>[h.la,h.ln]),Object.assign(pad(),{animate:false}));
+  $('sum').innerHTML=`<span class="n">${H.length}</span> hydrants. Search a place, tap the arrow for near you, or tap the map.`;
   $('list').innerHTML='';
 }
 function around(la,ln,label,keep){
@@ -110,15 +159,15 @@ function around(la,ln,label,keep){
   for(const h of H){h.dist=dist(la,ln,h.la,h.ln);h.on=h.dist<=R;setOn(h,h.on);if(h.on)hits.push(h)}
   vis();
   hits.sort((a,b)=>a.dist-b.dist);
-  if(!keep){const fb=()=>map.fitBounds(ring.getBounds(),{padding:[16,16]});if(map._animatingZoom)map.once('zoomend',fb);else fb()}
-  $('sum').innerHTML=`<b>${hits.length}</b> hydrant${hits.length==1?'':'s'} within <b>${fmtD(R)}</b> of <b>${esc(label||'the selected point')}</b>`;
-  $('list').innerHTML=hits.map((h,i)=>`<div class="it" data-i="${H.indexOf(h)}"><div class="d">${fmtD(h.dist)}</div><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div></div>`).join('')||'<div class="it"><div class="t">No hydrants in range. Try a bigger radius.</div></div>';
+  if(!keep){sheet('half');const fb=()=>map.fitBounds(ring.getBounds(),pad());if(map._animatingZoom)map.once('zoomend',fb);else fb()}
+  $('sum').innerHTML=`<span class="n">${hits.length}</span> hydrant${hits.length==1?'':'s'} within ${fmtD(R)} of <b>${esc(label||'the selected point')}</b>`;
+  $('list').innerHTML=hits.map(h=>`<div class="it" data-i="${H.indexOf(h)}"><i></i><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div><div class="d">${fmtD(h.dist)}</div></div>`).join('')||'<div class="empty">No hydrants in range. Drag the radius up.</div>';
 }
 let hmode='near';
 function vis(){for(const h of H){const want=hmode==='all'||(hmode==='near'&&(!centre||h.on));const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
-for(const b of document.querySelectorAll('.hm button'))b.addEventListener('click',()=>{hmode=b.dataset.m;for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x===b);vis()});
+for(const b of document.querySelectorAll('.hm button'))b.addEventListener('click',()=>{hmode=b.dataset.m;for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x===b);$('lay').classList.toggle('off',hmode==='off');vis()});
 $('reset').addEventListener('click',reset);
-{const C=L.Control.extend({options:{position:'topleft'},onAdd(m){
+{const C=L.Control.extend({options:{position:'topright'},onAdd(m){
   const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','north',d);
   a.href='#';a.title='Point north up';a.setAttribute('role','button');a.setAttribute('aria-label','Point north up');
   a.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2l5 10h-10z" fill="#d7261e"/><path d="M12 22l-5-10h10z" fill="#8a93a0"/></svg>';
@@ -149,6 +198,7 @@ function stepText(st){const m=st.maneuver,n=st.name?` onto <b>${esc(st.name)}</b
   case 'turn':case 'end of road':case 'fork':case 'on ramp':case 'off ramp':return cap(m.type==='turn'?'turn':m.type)+mod+n;
   case 'merge':return 'Merge'+mod+n;case 'new name':case 'continue':return 'Continue'+mod+n;default:return cap(m.type)+mod+n}}
 async function routeTo(h){
+  sheet('half');
   rTarget=h;const my=++rSeq;map.closePopup();$('route').hidden=false;$('rsteps').innerHTML='';
   $('rbig').textContent='Route to '+h.id;$('rmsg').textContent='Getting your location…';
   let st=mePos||await getMe();if(my!==rSeq)return;
@@ -162,7 +212,7 @@ async function routeTo(h){
     const ro=j.routes&&j.routes[0];if(!ro)throw 0;
     if(rLine)rLine.remove();
     rLine=L.polyline(ro.geometry.coordinates.map(c=>[c[1],c[0]]),{color:'#0a5cff',weight:6,opacity:.85}).addTo(map);
-    map.fitBounds(rLine.getBounds(),{padding:[30,30]});
+    map.fitBounds(rLine.getBounds(),pad());
     $('rbig').innerHTML=`${esc(h.id)} · ${fmtD(ro.distance)} · ${fmtT(ro.duration)}`;
     $('rmsg').textContent=`${mode==='car'?'Driving':'Walking'} from ${from}. Times are estimates without traffic or sirens.`;
     $('rsteps').innerHTML=ro.legs[0].steps.map(s=>`<li>${stepText(s)} <span>${s.distance>0?fmtD(s.distance):''}</span></li>`).join('');
@@ -172,7 +222,19 @@ function clearRoute(){rSeq++;rTarget=null;if(rLine)rLine.remove();rLine=null;$('
 $('rclr').addEventListener('click',clearRoute);
 for(const [id,m] of [['mcar','car'],['mfoot','foot']])$(id).addEventListener('click',()=>{mode=m;$('mcar').setAttribute('aria-pressed',m==='car');$('mfoot').setAttribute('aria-pressed',m==='foot');if(rTarget)routeTo(rTarget)});
 $('map').addEventListener('click',e=>{const b=e.target.closest('.rt[data-i]');if(b){e.preventDefault();e.stopPropagation();routeTo(H[+b.dataset.i])}},true);
-$('list').addEventListener('click',e=>{const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];map.setView([h.la,h.ln],18);h.m.openPopup()});
+$('list').addEventListener('click',e=>{const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];if(!wide())sheet('peek');setTimeout(()=>{map.setView([h.la,h.ln],18);h.m.openPopup()},wide()?0:260)});
+// sheet + layer popover
+const wide=()=>matchMedia('(min-width:900px)').matches;
+function sheet(st){$('sheet').dataset.s=st;setTimeout(()=>map.invalidateSize(),280)}
+function pad(){if(wide())return{paddingTopLeft:[412,80],paddingBottomRight:[30,30]};const h=$('sheet').dataset.s==='peek'?160:innerHeight*.5;return{paddingTopLeft:[24,90],paddingBottomRight:[24,h+16]}}
+{const g=$('grab'),order=['peek','half','full'];let y0=null;
+ g.addEventListener('click',()=>{const i=order.indexOf($('sheet').dataset.s);sheet(order[(i+1)%3])});
+ g.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+ g.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(Math.abs(dy)<20)return;e.preventDefault();const i=order.indexOf($('sheet').dataset.s);sheet(order[Math.max(0,Math.min(2,i+(dy<0?1:-1)))])});}
+$('lay').addEventListener('click',e=>{e.stopPropagation();const o=$('laypop').hidden;$('laypop').hidden=!o;$('lay').setAttribute('aria-expanded',o)});
+document.addEventListener('click',e=>{if(!e.target.closest('#laypop')&&!e.target.closest('#lay'))$('laypop').hidden=true});
+$('q').addEventListener('input',()=>{if($('q').value)$('reset').hidden=false;else if(!centre)$('reset').hidden=true});
+$('q').addEventListener('focus',()=>{if(!wide()&&$('sheet').dataset.s!=='peek')sheet('peek')});
 let raf=0;
 $('rad').addEventListener('input',()=>{$('radv').textContent=fmtD(+$('rad').value);if(!centre||raf)return;raf=requestAnimationFrame(()=>{raf=0;around(centre.la,centre.ln,centre.label,true)})});
 $('rad').addEventListener('change',()=>{if(centre)around(centre.la,centre.ln,centre.label)});
@@ -184,7 +246,7 @@ function nearMe(auto){
     const la=p.coords.latitude,ln=p.coords.longitude;setMe(la,ln);
     if(auto&&centre)return;
     let best=1e9;for(const h of H)best=Math.min(best,dist(la,ln,h.la,h.ln));
-    if(best>3000){map.setView([la,ln],map.getZoom());$('sum').innerHTML=`You're about <b>${fmtD(best)}</b> from the nearest Station 21 hydrant. Search a place in the area to start.`;if(auto)map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20]});return}
+    if(best>3000){map.setView([la,ln],map.getZoom());$('sum').innerHTML=`You're about <b>${fmtD(best)}</b> from the nearest Station 21 hydrant. Search a place in the area to start.`;if(auto)map.fitBounds(H.map(h=>[h.la,h.ln]),pad());return}
     around(la,ln,'your location')},
     err=>{if(!auto)$('sum').textContent='Could not get your location ('+err.message+'). Check that location access is allowed for this site.'},{enableHighAccuracy:true,timeout:auto?8000:15000,maximumAge:auto?60000:0});
 }
