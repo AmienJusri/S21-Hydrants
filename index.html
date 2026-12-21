@@ -44,6 +44,7 @@ main{flex:1;display:flex;min-height:0}
 <div class="row" style="position:relative">
 <input id="q" type="search" placeholder="Place, road, postal code or hydrant ID" autocomplete="off" aria-label="Search">
 <button id="me" type="button">Near me</button>
+<button id="reset" type="button" hidden>Reset</button>
 <button id="all" type="button" aria-pressed="false">Show all</button>
 <label class="rad" for="rad"><span>Radius</span><input id="rad" type="range" min="100" max="2000" step="50" value="500"><output id="radv">500 m</output></label>
 <div id="sugg" role="listbox"></div>
@@ -69,11 +70,18 @@ function style(on){return{radius:on?8:5,color:'#fff',weight:1.5,fillColor:on?'#d
 fetch('hydrants.json').then(r=>r.json()).then(d=>{
   H=d.map(([id,la,ln,loc,road])=>({id,la,ln,loc,road}));
   for(const h of H){h.m=L.circleMarker([h.la,h.ln],style(false)).bindPopup(popup(h)).addTo(map)}
+  reset();
+}).catch(()=>{$('sum').textContent='Could not load hydrant data.'});
+function reset(){
+  centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
+  for(const h of H){h.on=false;h.m.setStyle(style(false))}
+  vis();map.closePopup();$('q').value='';sg.style.display='none';$('reset').hidden=true;
   map.fitBounds(H.map(h=>[h.la,h.ln]),{padding:[20,20]});
   $('sum').innerHTML=`<b>${H.length}</b> hydrants loaded. Search a place or tap <b>Near me</b> to list hydrants around it. You can also tap anywhere on the map.`;
-}).catch(()=>{$('sum').textContent='Could not load hydrant data.'});
+  $('list').innerHTML='';
+}
 function around(la,ln,label,keep){
-  centre={la,ln,label};const R=+$('rad').value;
+  centre={la,ln,label};$('reset').hidden=false;const R=+$('rad').value;
   if(ring)ring.remove();if(pin)pin.remove();
   ring=L.circle([la,ln],{radius:R,color:'#0a5cff',weight:2,fillOpacity:.06}).addTo(map);
   pin=L.circleMarker([la,ln],{radius:7,color:'#fff',weight:2,fillColor:'#0a5cff',fillOpacity:1}).addTo(map).bindTooltip(label||'Search point');
@@ -88,6 +96,7 @@ function around(la,ln,label,keep){
 let showAll=false;
 function vis(){for(const h of H){const want=!centre||showAll||h.on;const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();if(want&&h.on)h.m.bringToFront()}}
 $('all').addEventListener('click',()=>{showAll=!showAll;$('all').setAttribute('aria-pressed',showAll);vis()});
+$('reset').addEventListener('click',reset);
 $('list').addEventListener('click',e=>{const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];map.setView([h.la,h.ln],18);h.m.openPopup()});
 let raf=0;
 $('rad').addEventListener('input',()=>{$('radv').textContent=fmtD(+$('rad').value);if(!centre||raf)return;raf=requestAnimationFrame(()=>{raf=0;around(centre.la,centre.ln,centre.label,true)})});
