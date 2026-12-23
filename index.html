@@ -112,8 +112,9 @@ svg{display:block}
 <div class="gb"><button type="button" id="gshow">Show on map</button><button type="button" id="gshare">Share</button><button type="button" id="gclear" class="danger">Clear group</button></div>
 <div id="glist" style="flex:1;overflow:auto;border-top:1px solid var(--line)"></div>
 </div>
-<div class="foot">Station 21 hydrant finder · <span id="ver">v11</span></div>
+<div class="foot">Station 21 hydrant finder · <span id="ver">v12</span></div>
 </section>
+<div id="gchip" hidden>Showing group only<button type="button" id="gexit">Show all</button></div>
 <div id="toast" role="status"></div>
 
 <style>
@@ -141,6 +142,9 @@ svg{display:block}
 .shared div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .shared button{height:34px;padding:0 12px;border-radius:9px;background:#fff;font-weight:600;font-size:14px}
 .shared button.p{background:#f5a300;color:#fff}
+#gchip{position:fixed;z-index:1003;left:50%;top:calc(66px + var(--st));transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#f5a300;color:#fff;border-radius:999px;padding:6px 6px 6px 14px;font-size:14px;font-weight:650;box-shadow:var(--sh)}
+#gchip[hidden]{display:none}
+#gchip button{height:30px;padding:0 12px;border-radius:999px;background:#fff;color:#a36d00;font-size:13px;font-weight:700}
 #toast{position:fixed;z-index:1100;left:50%;top:calc(68px + var(--st));transform:translateX(-50%);background:#111418;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 .pop .gt{display:block;width:100%;margin-top:8px;height:38px;border-radius:10px;background:#fff4dc;color:#a36d00;font-weight:650}
@@ -179,6 +183,7 @@ fetch('hydrants.json').then(r=>r.json()).then(d=>{
   BY=Object.fromEntries(H.map(h=>[h.id,h]));gLoad();reset();autoLocate();gHash();
 }).catch(()=>{$('sum').textContent='Could not load hydrant data.'});
 function reset(){
+  gFocus(false);
   centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
   for(const h of H){h.on=false;setOn(h,false)}
   clearRoute();vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
@@ -187,7 +192,7 @@ function reset(){
   $('list').innerHTML='';$('addall').hidden=true;
 }
 function around(la,ln,label,keep){
-  centre={la,ln,label};$('reset').hidden=false;const R=+$('rad').value;
+  gFocus(false);centre={la,ln,label};$('reset').hidden=false;const R=+$('rad').value;
   if(ring)ring.remove();if(pin)pin.remove();
   ring=L.circle([la,ln],{radius:R,color:'#0a5cff',weight:2,fillOpacity:.06}).addTo(map);
   pin=L.marker([la,ln],{icon:L.divIcon({className:'',html:'<div class="hy pin"></div>',iconSize:[20,20]}),interactive:false,zIndexOffset:2000}).addTo(map).bindTooltip(label||'Search point');
@@ -201,8 +206,9 @@ function around(la,ln,label,keep){
   $('list').innerHTML=hits.map(h=>`<div class="it" data-i="${H.indexOf(h)}"><i class="${h.g?'g':''}"></i><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div><div class="d">${fmtD(h.dist)}</div></div>`).join('')||'<div class="empty">No hydrants in range. Drag the radius up.</div>';
 }
 let hmode='near';
-function vis(){for(const h of H){const want=h.g&&hmode!=='off'||hmode==='all'||(hmode==='near'&&(!centre||h.on));const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
-for(const b of document.querySelectorAll('.hm button'))b.addEventListener('click',()=>{hmode=b.dataset.m;for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x===b);$('lay').classList.toggle('off',hmode==='off');vis()});
+let gfocus=false;
+function vis(){for(const h of H){const want=gfocus?!!h.g:h.g&&hmode!=='off'||hmode==='all'||(hmode==='near'&&(!centre||h.on));const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
+for(const b of document.querySelectorAll('.hm button'))b.addEventListener('click',()=>{hmode=b.dataset.m;for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x===b);$('lay').classList.toggle('off',hmode==='off');gFocus(false);vis()});
 $('reset').addEventListener('click',reset);
 {const C=L.Control.extend({options:{position:'topright'},onAdd(m){
   const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','north',d);
@@ -266,8 +272,8 @@ const KEY='s21-group';
 function gSave(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
 function gLoad(){try{G=(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(id=>BY[id])}catch(e){G=[]}for(const id of G)BY[id].g=true;gRefresh()}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
-function gSet(ids){for(const h of H)if(h.g){h.g=false;setOn(h,h.on)}G=[...new Set(ids.filter(id=>BY[id]))];for(const id of G){BY[id].g=true;setOn(BY[id],BY[id].on)}gSave();vis();gRefresh()}
-function gToggle(h){if(h.g){h.g=false;G=G.filter(x=>x!==h.id);toast(h.id+' removed from group')}else{h.g=true;G.push(h.id);toast(h.id+' added to group')}setOn(h,h.on);gSave();vis();gRefresh()}
+function gSet(ids){for(const h of H)if(h.g){h.g=false;setOn(h,h.on)}G=[...new Set(ids.filter(id=>BY[id]))];if(!G.length)gFocus(false);for(const id of G){BY[id].g=true;setOn(BY[id],BY[id].on)}gSave();vis();gRefresh()}
+function gToggle(h){if(h.g){h.g=false;G=G.filter(x=>x!==h.id);toast(h.id+' removed from group');if(!G.length)gFocus(false)}else{h.g=true;G.push(h.id);toast(h.id+' added to group')}setOn(h,h.on);gSave();vis();gRefresh()}
 function gRefresh(){
   const n=G.length;$('gbadge').hidden=!n;$('gbadge').textContent=n;$('grp').classList.toggle('has',!!n);
   $('gcount').textContent=n?`· ${n} hydrant${n>1?'s':''}`:'';
@@ -279,12 +285,16 @@ function gRefresh(){
     ||'<div class="empty">Your group is empty. Tap a hydrant and choose <b>+ Add to group</b>, or use <b>+ Add all to group</b> after a search.</div>';
   if(lastHits.length&&centre)for(const el of $('list').querySelectorAll('.it[data-i] i'))el.className=H[+el.parentNode.dataset.i].g?'g':'';
 }
+function gFocus(on){on=on&&G.length>0;if(gfocus===on)return;gfocus=on;$('gchip').hidden=!on;
+  if(ring)(on?ring.remove():ring.addTo(map));if(pin)(on?pin.remove():pin.addTo(map));
+  if(on){map.closePopup();for(const h of H)if(!h.g&&map.hasLayer(h.m))h.m.remove()}vis()}
+$('gexit').addEventListener('click',()=>gFocus(false));
 function gOpen(o){$('gview').hidden=!o;$('res').hidden=o;if(o){gRefresh();sheet(wide()?'half':'half')}}
 $('grp').addEventListener('click',()=>gOpen($('gview').hidden));
 $('gback').addEventListener('click',()=>gOpen(false));
 $('addall').addEventListener('click',()=>{let k=0;for(const h of lastHits)if(!h.g){h.g=true;G.push(h.id);setOn(h,h.on);k++}gSave();vis();gRefresh();toast(k?`Added ${k} hydrant${k>1?'s':''} to group`:'All already in group')});
 $('gshow').addEventListener('click',()=>{if(!G.length)return;if(hmode==='off'){hmode='near';for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x.dataset.m==='near');$('lay').classList.remove('off');vis()}
-  if(!wide())sheet('peek');setTimeout(()=>{const b=G.map(id=>[BY[id].la,BY[id].ln]);if(b.length===1)map.setView(b[0],17);else map.fitBounds(b,pad())},wide()?0:260)});
+  gFocus(true);if(!wide())sheet('peek');setTimeout(()=>{const b=G.map(id=>[BY[id].la,BY[id].ln]);if(b.length===1)map.setView(b[0],17);else map.fitBounds(b,pad())},wide()?0:260)});
 $('gshare').addEventListener('click',async()=>{if(!G.length)return;const url=location.origin+location.pathname+'#g='+G.join(',');
   const text=`Hydrant group (${G.length}): ${G.join(', ')}`;
   try{if(navigator.share){await navigator.share({title:'Hydrant group',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
