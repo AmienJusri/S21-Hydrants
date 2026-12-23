@@ -52,6 +52,7 @@ svg{display:block}
 <div id="sugg" role="listbox"></div>
 </div>
 <button id="me" class="fab" type="button" aria-label="Find hydrants near me" title="Near me"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 2.6a1 1 0 0 0-1.1-.2L3.1 9.6a1 1 0 0 0 .1 1.9l7.1 2.2 2.2 7.1a1 1 0 0 0 1.9.1l7.2-17.2a1 1 0 0 0-.2-1.1z"/></svg></button>
+<button id="grp" class="fab" type="button" aria-label="My group" title="My group"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span id="gbadge" hidden></span></button>
 <div style="position:relative">
 <button id="lay" class="fab" type="button" aria-label="Hydrants shown" aria-expanded="false" title="Hydrants shown"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
 <div id="laypop" hidden><p>Show hydrants</p><div class="hm" role="group" aria-label="Hydrants shown"><button type="button" data-m="near" aria-pressed="true">Nearby</button><button type="button" data-m="all" aria-pressed="false">All</button><button type="button" data-m="off" aria-pressed="false">Off</button></div></div>
@@ -91,24 +92,59 @@ svg{display:block}
 #route ol{margin:8px 0 0;padding-left:20px;font-size:14px;max-height:26vh;overflow:auto}
 #route li{padding:3px 0}#route li span{color:var(--mut)}
 @media(min-width:900px){
-.top{right:auto;width:412px}
+.top{right:auto;width:468px}
 #sheet,#sheet[data-s]{left:12px;top:calc(70px + var(--st));bottom:12px;width:380px;height:auto;border-radius:18px;box-shadow:var(--sh);padding-bottom:0}
 #grab{display:none}#sum{padding-top:14px}
 }
 </style>
 <section id="sheet" data-s="peek" aria-label="Results">
 <button id="grab" type="button" aria-label="Expand or collapse list"><span></span></button>
+<div id="res">
 <div id="sum">Search a place, or tap the arrow to find hydrants near you.</div>
 <label class="rad" for="rad"><span>Radius</span><input id="rad" type="range" min="100" max="2000" step="50" value="500"><output id="radv">500 m</output></label>
 <div id="route" hidden><div class="top2"><div class="big" id="rbig"></div><button type="button" id="rclr" aria-label="Close route"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="seg"><button type="button" id="mcar" aria-pressed="true">Drive</button><button type="button" id="mfoot" aria-pressed="false">Walk</button></div><div class="msg" id="rmsg"></div><ol id="rsteps"></ol></div>
+<button type="button" class="addall" id="addall" hidden>+ Add all to group</button>
 <div id="list"></div>
-<div class="foot">Station 21 hydrant finder · <span id="ver">v10</span></div>
+</div>
+<div id="gview" hidden>
+<div class="gh"><h2>My group <small id="gcount"></small></h2><button type="button" id="gback">Back to results</button></div>
+<div id="gshared"></div>
+<div class="gb"><button type="button" id="gshow">Show on map</button><button type="button" id="gshare">Share</button><button type="button" id="gclear" class="danger">Clear group</button></div>
+<div id="glist" style="flex:1;overflow:auto;border-top:1px solid var(--line)"></div>
+</div>
+<div class="foot">Station 21 hydrant finder · <span id="ver">v11</span></div>
 </section>
+<div id="toast" role="status"></div>
 
 <style>
 .hy{width:100%;height:100%;border-radius:50%;background:#8a93a0;border:2px solid #fff;box-shadow:0 1px 3px #0005}
 .hy.on{background:var(--red)}.hy.pin{background:#111418;border-width:3px}
 .hy.me{background:var(--blue);border-width:3px;box-shadow:0 0 0 7px #0a5cff33}
+.hy.gr{border-color:#f5a300;border-width:3px;box-shadow:0 0 0 2px #fff,0 1px 4px #0006}
+#grp{position:relative}#grp.has{color:#f5a300}
+#gbadge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#f5a300;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+#gbadge[hidden]{display:none}
+#gview[hidden],#res[hidden]{display:none}
+#res,#gview{display:flex;flex-direction:column;flex:1;min-height:0}
+.gh{display:flex;align-items:center;gap:8px;padding:0 18px 10px}
+.gh h2{flex:1;margin:0;font-size:18px}
+.gh h2 small{font-size:14px;font-weight:500;color:var(--mut)}
+.gb{display:flex;gap:8px;padding:0 18px 12px;flex-wrap:wrap}
+.gb button,.addall{height:36px;padding:0 12px;border-radius:10px;background:#f1f3f5;font-size:14px;font-weight:600}
+.gb .danger{color:var(--red)}.gb .danger.arm{background:var(--red);color:#fff}
+.addall{margin:0 18px 10px;align-self:flex-start;color:#a36d00;background:#fff4dc}
+#gback{height:36px;padding:0 12px;border-radius:10px;background:#f1f3f5;font-size:14px;font-weight:600}
+.it .x{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--mut)}
+.it .x:hover{background:#f1f3f5}
+.it i.g{background:#f5a300}
+.shared{margin:0 18px 12px;padding:12px;border-radius:12px;background:#fff4dc;font-size:14px}
+.shared div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.shared button{height:34px;padding:0 12px;border-radius:9px;background:#fff;font-weight:600;font-size:14px}
+.shared button.p{background:#f5a300;color:#fff}
+#toast{position:fixed;z-index:1100;left:50%;top:calc(68px + var(--st));transform:translateX(-50%);background:#111418;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.pop .gt{display:block;width:100%;margin-top:8px;height:38px;border-radius:10px;background:#fff4dc;color:#a36d00;font-weight:650}
+.pop .gt.in{background:#f1f3f5;color:var(--mut)}
 #map.g .leaflet-overlay-pane{visibility:hidden}
 .leaflet-top{top:calc(66px + var(--st))}
 .leaflet-control-attribution{font-size:10px;background:#ffffffcc!important;border-radius:6px 0 0 0}
@@ -134,13 +170,13 @@ let H=[],marks=[],centre=null,ring=null,pin=null;
 const dist=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R};
 const fmtD=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(2)+' km';
 const gmaps=(la,ln)=>`https://www.google.com/maps/dir/?api=1&destination=${la},${ln}`;
-const popup=h=>`<div class="pop"><b>${esc(h.id)}</b><div>${esc(h.loc)}</div><div class="s">${esc(h.road)} · ${h.la.toFixed(5)}, ${h.ln.toFixed(5)}</div><button type="button" class="rt" data-i="${H.indexOf(h)}">Route here</button><a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
-const IC=[L.divIcon({className:'',html:'<div class="hy"></div>',iconSize:[12,12]}),L.divIcon({className:'',html:'<div class="hy on"></div>',iconSize:[18,18]})];
-function setOn(h,on){on=!!on;if(h.st===on)return;h.st=on;h.m.setIcon(IC[+on]);h.m.setZIndexOffset(on?1000:0)}
+const popup=h=>`<div class="pop"><b>${esc(h.id)}</b><div>${esc(h.loc)}</div><div class="s">${esc(h.road)} · ${h.la.toFixed(5)}, ${h.ln.toFixed(5)}</div><button type="button" class="rt" data-i="${H.indexOf(h)}">Route here</button><button type="button" class="gt${h.g?' in':''}" data-g="${H.indexOf(h)}">${h.g?'Remove from group':'+ Add to group'}</button><a href="${gmaps(h.la,h.ln)}" target="_blank" rel="noopener">Open in Google Maps</a></div>`;
+const ICS={};const icon=(on,g)=>ICS[on+''+g]||(ICS[on+''+g]=L.divIcon({className:'',html:`<div class="hy${on?' on':''}${g?' gr':''}"></div>`,iconSize:on||g?[18,18]:[12,12]}));
+function setOn(h,on){on=!!on;const k=on+'/'+!!h.g;if(h.st===k)return;h.st=k;h.m.setIcon(icon(on,!!h.g));h.m.setZIndexOffset(on||h.g?1000:0)}
 fetch('hydrants.json').then(r=>r.json()).then(d=>{
   H=d.map(([id,la,ln,loc,road])=>({id,la,ln,loc,road}));
-  for(const h of H){h.m=L.marker([h.la,h.ln],{icon:IC[0],keyboard:false}).bindPopup(popup(h)).addTo(map);h.st=false}
-  reset();autoLocate();
+  for(const h of H){h.m=L.marker([h.la,h.ln],{icon:icon(false,false),keyboard:false}).bindPopup(()=>popup(h)).addTo(map);h.st='false/false'}
+  BY=Object.fromEntries(H.map(h=>[h.id,h]));gLoad();reset();autoLocate();gHash();
 }).catch(()=>{$('sum').textContent='Could not load hydrant data.'});
 function reset(){
   centre=null;if(ring)ring.remove();if(pin)pin.remove();ring=pin=null;
@@ -148,7 +184,7 @@ function reset(){
   clearRoute();vis();map.closePopup();if(map.setBearing)map.setBearing(0);$('q').value='';sg.style.display='none';$('reset').hidden=true;
   sheet('peek');map.fitBounds(H.map(h=>[h.la,h.ln]),Object.assign(pad(),{animate:false}));
   $('sum').innerHTML=`<span class="n">${H.length}</span> hydrants. Search a place, tap the arrow for near you, or tap the map.`;
-  $('list').innerHTML='';
+  $('list').innerHTML='';$('addall').hidden=true;
 }
 function around(la,ln,label,keep){
   centre={la,ln,label};$('reset').hidden=false;const R=+$('rad').value;
@@ -161,10 +197,11 @@ function around(la,ln,label,keep){
   hits.sort((a,b)=>a.dist-b.dist);
   if(!keep){sheet('half');const fb=()=>map.fitBounds(ring.getBounds(),pad());if(map._animatingZoom)map.once('zoomend',fb);else fb()}
   $('sum').innerHTML=`<span class="n">${hits.length}</span> hydrant${hits.length==1?'':'s'} within ${fmtD(R)} of <b>${esc(label||'the selected point')}</b>`;
-  $('list').innerHTML=hits.map(h=>`<div class="it" data-i="${H.indexOf(h)}"><i></i><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div><div class="d">${fmtD(h.dist)}</div></div>`).join('')||'<div class="empty">No hydrants in range. Drag the radius up.</div>';
+  lastHits=hits;$('addall').hidden=!hits.length;
+  $('list').innerHTML=hits.map(h=>`<div class="it" data-i="${H.indexOf(h)}"><i class="${h.g?'g':''}"></i><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div><div class="d">${fmtD(h.dist)}</div></div>`).join('')||'<div class="empty">No hydrants in range. Drag the radius up.</div>';
 }
 let hmode='near';
-function vis(){for(const h of H){const want=hmode==='all'||(hmode==='near'&&(!centre||h.on));const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
+function vis(){for(const h of H){const want=h.g&&hmode!=='off'||hmode==='all'||(hmode==='near'&&(!centre||h.on));const has=map.hasLayer(h.m);if(want&&!has)h.m.addTo(map);else if(!want&&has)h.m.remove();}}
 for(const b of document.querySelectorAll('.hm button'))b.addEventListener('click',()=>{hmode=b.dataset.m;for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x===b);$('lay').classList.toggle('off',hmode==='off');vis()});
 $('reset').addEventListener('click',reset);
 {const C=L.Control.extend({options:{position:'topright'},onAdd(m){
@@ -221,7 +258,49 @@ async function routeTo(h){
 function clearRoute(){rSeq++;rTarget=null;if(rLine)rLine.remove();rLine=null;$('route').hidden=true}
 $('rclr').addEventListener('click',clearRoute);
 for(const [id,m] of [['mcar','car'],['mfoot','foot']])$(id).addEventListener('click',()=>{mode=m;$('mcar').setAttribute('aria-pressed',m==='car');$('mfoot').setAttribute('aria-pressed',m==='foot');if(rTarget)routeTo(rTarget)});
-$('map').addEventListener('click',e=>{const b=e.target.closest('.rt[data-i]');if(b){e.preventDefault();e.stopPropagation();routeTo(H[+b.dataset.i])}},true);
+$('map').addEventListener('click',e=>{const b=e.target.closest('.rt[data-i]');if(b){e.preventDefault();e.stopPropagation();routeTo(H[+b.dataset.i]);return}
+  const g=e.target.closest('.gt[data-g]');if(g){e.preventDefault();e.stopPropagation();const h=H[+g.dataset.g];gToggle(h);h.m.setPopupContent(popup(h))}},true);
+// ---- group ----
+let BY={},G=[],lastHits=[],armT=0;
+const KEY='s21-group';
+function gSave(){try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function gLoad(){try{G=(JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(id=>BY[id])}catch(e){G=[]}for(const id of G)BY[id].g=true;gRefresh()}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
+function gSet(ids){for(const h of H)if(h.g){h.g=false;setOn(h,h.on)}G=[...new Set(ids.filter(id=>BY[id]))];for(const id of G){BY[id].g=true;setOn(BY[id],BY[id].on)}gSave();vis();gRefresh()}
+function gToggle(h){if(h.g){h.g=false;G=G.filter(x=>x!==h.id);toast(h.id+' removed from group')}else{h.g=true;G.push(h.id);toast(h.id+' added to group')}setOn(h,h.on);gSave();vis();gRefresh()}
+function gRefresh(){
+  const n=G.length;$('gbadge').hidden=!n;$('gbadge').textContent=n;$('grp').classList.toggle('has',!!n);
+  $('gcount').textContent=n?`· ${n} hydrant${n>1?'s':''}`:'';
+  for(const b of ['gshow','gshare','gclear'])$(b).disabled=!n;
+  const ref=mePos||centre;
+  const rows=G.map(id=>BY[id]).map(h=>({h,d:ref?dist(ref.la,ref.ln,h.la,h.ln):null}));
+  if(ref)rows.sort((a,b)=>a.d-b.d);
+  $('glist').innerHTML=rows.map(({h,d})=>`<div class="it" data-i="${H.indexOf(h)}"><i class="g"></i><div class="t"><b>${esc(h.id)}</b><span>${esc(h.loc)} · ${esc(h.road)}</span></div>${d!=null?`<div class="d">${fmtD(d)}</div>`:''}<button type="button" class="x" data-rm="${esc(h.id)}" aria-label="Remove ${esc(h.id)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')
+    ||'<div class="empty">Your group is empty. Tap a hydrant and choose <b>+ Add to group</b>, or use <b>+ Add all to group</b> after a search.</div>';
+  if(lastHits.length&&centre)for(const el of $('list').querySelectorAll('.it[data-i] i'))el.className=H[+el.parentNode.dataset.i].g?'g':'';
+}
+function gOpen(o){$('gview').hidden=!o;$('res').hidden=o;if(o){gRefresh();sheet(wide()?'half':'half')}}
+$('grp').addEventListener('click',()=>gOpen($('gview').hidden));
+$('gback').addEventListener('click',()=>gOpen(false));
+$('addall').addEventListener('click',()=>{let k=0;for(const h of lastHits)if(!h.g){h.g=true;G.push(h.id);setOn(h,h.on);k++}gSave();vis();gRefresh();toast(k?`Added ${k} hydrant${k>1?'s':''} to group`:'All already in group')});
+$('gshow').addEventListener('click',()=>{if(!G.length)return;if(hmode==='off'){hmode='near';for(const x of document.querySelectorAll('.hm button'))x.setAttribute('aria-pressed',x.dataset.m==='near');$('lay').classList.remove('off');vis()}
+  if(!wide())sheet('peek');setTimeout(()=>{const b=G.map(id=>[BY[id].la,BY[id].ln]);if(b.length===1)map.setView(b[0],17);else map.fitBounds(b,pad())},wide()?0:260)});
+$('gshare').addEventListener('click',async()=>{if(!G.length)return;const url=location.origin+location.pathname+'#g='+G.join(',');
+  const text=`Hydrant group (${G.length}): ${G.join(', ')}`;
+  try{if(navigator.share){await navigator.share({title:'Hydrant group',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Group link copied')}catch(e){prompt('Copy this link',url)}});
+$('gclear').addEventListener('click',()=>{const b=$('gclear');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to clear';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Clear group'},3000);return}
+  clearTimeout(armT);b.classList.remove('arm');b.textContent='Clear group';gSet([]);toast('Group cleared')});
+$('glist').addEventListener('click',e=>{const x=e.target.closest('[data-rm]');if(x){e.stopPropagation();gToggle(BY[x.dataset.rm]);return}
+  const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];if(!wide())sheet('peek');setTimeout(()=>{map.setView([h.la,h.ln],18);h.m.openPopup()},wide()?0:260)});
+function gHash(){const m=location.hash.match(/^#g=([A-Za-z0-9,]+)/);if(!m)return;
+  const ids=[...new Set(m[1].toUpperCase().split(',').filter(id=>BY[id]))];try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(!ids.length)return;
+  if(!G.length){gSet(ids);gOpen(true);toast(`Loaded shared group of ${ids.length}`);return}
+  gOpen(true);$('gshared').innerHTML=`<div class="shared">Someone shared a group of <b>${ids.length}</b> hydrant${ids.length>1?'s':''}.<div><button type="button" class="p" id="sh_r">Replace my group</button><button type="button" id="sh_a">Add to my group</button><button type="button" id="sh_x">Ignore</button></div></div>`;
+  const done=()=>{$('gshared').innerHTML=''};
+  $('sh_r').onclick=()=>{gSet(ids);done();toast('Group replaced')};$('sh_a').onclick=()=>{gSet(G.concat(ids));done();toast('Added to your group')};$('sh_x').onclick=done;}
+addEventListener('hashchange',gHash);
 $('list').addEventListener('click',e=>{const it=e.target.closest('.it[data-i]');if(!it)return;const h=H[+it.dataset.i];if(!wide())sheet('peek');setTimeout(()=>{map.setView([h.la,h.ln],18);h.m.openPopup()},wide()?0:260)});
 // sheet + layer popover
 const wide=()=>matchMedia('(min-width:900px)').matches;
